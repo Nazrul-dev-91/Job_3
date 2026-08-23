@@ -26,6 +26,7 @@ class GoogleMapActivity : ComponentActivity() {
 
         val intentLat = intent.getDoubleExtra("LATITUDE", Double.NaN)
         val intentLng = intent.getDoubleExtra("LONGITUDE", Double.NaN)
+        val targetUserId = intent.getStringExtra("USER_ID")
         
         val targetLatLng = if (!intentLat.isNaN() && !intentLng.isNaN()) {
             LatLng(intentLat, intentLng)
@@ -34,13 +35,13 @@ class GoogleMapActivity : ComponentActivity() {
         }
 
         setContent {
-            GoogleMapScreen(db, auth, targetLatLng)
+            GoogleMapScreen(db, auth, targetLatLng, targetUserId)
         }
     }
 }
 
 @Composable
-fun GoogleMapScreen(db: FirebaseFirestore, auth: FirebaseAuth, targetLatLng: LatLng?) {
+fun GoogleMapScreen(db: FirebaseFirestore, auth: FirebaseAuth, targetLatLng: LatLng?, targetUserId: String?) {
     var users by remember { mutableStateOf(listOf<AppUser>()) }
     var hasCentered by remember { mutableStateOf(false) }
     val currentUid = auth.currentUser?.uid
@@ -80,7 +81,7 @@ fun GoogleMapScreen(db: FirebaseFirestore, auth: FirebaseAuth, targetLatLng: Lat
     Scaffold(
         topBar = {
             @OptIn(ExperimentalMaterial3Api::class)
-            TopAppBar(title = { Text("Map View") })
+            TopAppBar(title = { Text(if (targetUserId != null) "User Location" else "Map View") })
         }
     ) { padding ->
         GoogleMap(
@@ -88,7 +89,7 @@ fun GoogleMapScreen(db: FirebaseFirestore, auth: FirebaseAuth, targetLatLng: Lat
             cameraPositionState = cameraPositionState,
             contentPadding = padding
         ) {
-            users.forEach { user ->
+            users.filter { targetUserId == null || it.userId == targetUserId }.forEach { user ->
                 val isMe = user.userId == currentUid
                 val position = LatLng(user.latitude, user.longitude)
                 Marker(

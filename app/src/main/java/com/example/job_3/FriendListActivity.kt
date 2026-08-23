@@ -56,11 +56,12 @@ class FriendListActivity : ComponentActivity() {
                         finish()
                     },
                     onProfile = { startActivity(Intent(this, MyProfileActivity::class.java)) },
-                    onMap = { lat, lng ->
+                    onMap = { lat, lng, userId ->
                         val intent = Intent(this, GoogleMapActivity::class.java)
                         if (lat != null && lng != null) {
                             intent.putExtra("LATITUDE", lat)
                             intent.putExtra("LONGITUDE", lng)
+                            intent.putExtra("USER_ID", userId)
                         }
                         startActivity(intent)
                     },
@@ -99,7 +100,7 @@ class FriendListActivity : ComponentActivity() {
 fun FriendListScreen(
     onLogout: () -> Unit,
     onProfile: () -> Unit,
-    onMap: (Double?, Double?) -> Unit,
+    onMap: (Double?, Double?, String?) -> Unit,
     db: FirebaseFirestore,
     auth: FirebaseAuth
 ) {
@@ -125,7 +126,7 @@ fun FriendListScreen(
                     }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                         DropdownMenuItem(text = { Text("My Profile") }, onClick = { showMenu = false; onProfile() })
-                        DropdownMenuItem(text = { Text("Show users on Map") }, onClick = { showMenu = false; onMap(null, null) })
+                        DropdownMenuItem(text = { Text("Show users on Map") }, onClick = { showMenu = false; onMap(null, null, null) })
                         DropdownMenuItem(text = { Text("Logout") }, onClick = { showMenu = false; onLogout() })
                     }
                 }
@@ -136,7 +137,7 @@ fun FriendListScreen(
             items(users) { user ->
                 val isMe = user.userId == currentUid
                 ListItem(
-                    modifier = Modifier.clickable { onMap(user.latitude, user.longitude) },
+                    modifier = Modifier.clickable { onMap(user.latitude, user.longitude, user.userId) },
                     headlineContent = {
                         Text(
                             text = (user.displayName ?: "No Name") + if (isMe) " (You)" else "",
